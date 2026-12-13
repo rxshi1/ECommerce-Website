@@ -12,6 +12,7 @@ const ShopContextProvider = (props) => {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [cartItems, setCartItems] = useState({});
+  const [orders, setOrders] = useState([]);
   const navigate = useNavigate();
 
   const addToCart = async (itemId, size) => {
@@ -61,16 +62,49 @@ const ShopContextProvider = (props) => {
       const itemInfo = products.find((product) => product._id === items);
       if (!itemInfo) continue;
       for (const item in cartItems[items]) {
-        try {
-          if (cartItems[items][item] > 0) {
-            totalAmount += itemInfo.price * cartItems[items][item];
-          }
-        } catch (error) {
-          console.error(error);
+        if (cartItems[items][item] > 0) {
+          totalAmount += itemInfo.price * cartItems[items][item];
         }
       }
     }
     return totalAmount;
+  };
+
+  const placeOrder = (deliveryData, paymentMethod) => {
+    const newOrderItems = [];
+
+    for (const items in cartItems) {
+      const productInfo = products.find((product) => product._id === items);
+      if (!productInfo) continue;
+
+      for (const size in cartItems[items]) {
+        if (cartItems[items][size] > 0) {
+          newOrderItems.push({
+            ...productInfo,
+            size,
+            quantity: cartItems[items][size],
+            status: "Order Placed",
+            paymentMethod: paymentMethod.toUpperCase(),
+            date: new Date().toLocaleDateString("en-US", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            }),
+            deliveryData,
+          });
+        }
+      }
+    }
+
+    if (newOrderItems.length === 0) {
+      toast.error("Your cart is empty");
+      return;
+    }
+
+    setOrders((prev) => [...newOrderItems, ...prev]);
+    setCartItems({});
+    toast.success("Order Placed Successfully!");
+    navigate("/orders");
   };
 
   const value = {
@@ -87,6 +121,8 @@ const ShopContextProvider = (props) => {
     getCartCount,
     updateQuantity,
     getCartAmount,
+    orders,
+    placeOrder,
     navigate,
   };
 
